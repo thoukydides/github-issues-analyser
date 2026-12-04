@@ -87,7 +87,7 @@ The `opendyson` tool by default subscribes to MQTT topics used by air treatment 
 
 #### Why does selecting `Mop` or `Vacuum and Mop` fail for whole-home cleans or ignore per-zone settings?
 
-<!-- INCLUDES: issue-51-b34b issue-53-140a -->
+<!-- INCLUDES: issue-51-b34b -->
 There are two distinct behaviours regarding mopping and RVC Clean Mode depending on the type of cleaning being performed:
 
 1. **Global Clean**: Selecting `Mop` or `Vacuum and Mop` for a global clean on models such as the Spot+Scrub Ai or R2/R3 Nurovi currently results in a `Global clean mopping is not implemented` error. Unlike previous generation devices, the MyDyson app does not appear to use global cleans with mopping-capable robots, instead initiating a zone clean of all mapped zones. It is unknown whether the robots support a global clean, so this cannot be implemented until the MQTT commands are captured and reverse-engineered.
@@ -102,7 +102,7 @@ Configure each room's clean type, suction power, water level, and repetitions in
 
 #### Why is the `Vacuum then mop` clean mode not supported for Dyson robot mops?
 
-<!-- INCLUDES: issue-51-9780 issue-53-56c7 -->
+<!-- INCLUDES: issue-51-9780 -->
 Although the MyDyson app offers both simultaneous **Vacuum and Wash** and sequential **Vacuum then Wash** modes for mop-equipped models (such as the Dyson R2 Nurovi), the plugin does not utilise the Matter `Vacuum then Mop` RVC Clean Mode Tag:
 
 - **Status indication only**: The `Mop` RVC Clean Mode Tag is not used to initiate a clean using the mop, but only to indicate the robot's current activity.
@@ -110,6 +110,26 @@ Although the MyDyson app offers both simultaneous **Vacuum and Wash** and sequen
 - **Apple Home interpretation**: The Apple Home app only treats `Vacuum` and `Mop` Mode Tags (and the `Vacuum` plus `Mop` combination) as primary RVC Clean Modes displayed prominently under the Play button used to initiate a clean. The `Vacuum then Mop` Mode Tag is treated like intensity settings (such as `Quick`, `Min`, and `Max`) as a secondary mode in the menu accessed via the icon in the bottom-left corner of the tile. The Home app flattens the list of all Mode Tags, allowing only one to be selected at a time, which conflicts with vacuum power mode selection.
 
 To use sequential vacuuming and mopping, select **Vacuum then Wash** per room in the MyDyson app; during operation, the plugin reports the active state as Vacuum and Mop.
+
+#### 🚧 Why does the plugin ignore the Matter Clean Mode for zone cleans, or fail to start a mopping clean? 🚧
+
+<!-- INCLUDES: issue-53-a1f8 -->
+When cleaning selected rooms (zone cleans), the plugin deliberately ignores the Matter Clean Mode setting and instead uses the per-zone cleaning options already configured in the MyDyson app.
+
+This design choice exists for two main reasons:
+
+- **No Matter equivalent for per-zone settings:** Matter provides no mechanism to configure cleaning options on a per-room basis, and the MyDyson app includes settings such as water level, vacuum and mop repetitions, and UV enablement that have no Matter counterpart.
+- **Preventing unintended overrides:** Overriding per-room configurations with a global Matter Clean Mode could cause undesirable behaviour, such as inadvertently enabling mopping on carpeted rooms or overwriting custom suction power levels.
+
+For **global cleans**, mopping is not currently supported and selecting a mopping Clean Mode will return a `Global clean mopping is not implemented` error. Furthermore, on models such as the Dyson R2 Nurovi (`RB07`), the MyDyson app has no global clean mode at all—every clean is room-based using per-room preferences. As a result, the mopping Clean Modes (`Mop` and `Vacuum and Mop`) are only used to reflect the robot's current cleaning activity rather than to control how a clean starts.
+
+#### 🚧 Why are "Vacuum then mop", water levels, and pass repetitions not exposed in Matter or Apple Home? 🚧
+
+<!-- INCLUDES: issue-53-dc4c -->
+Several mopping options available in the MyDyson app for robots such as the Dyson R2 Nurovi (`RB07`) are deliberately omitted from the Matter RVC Clean Mode cluster:
+
+- **"Vacuum then mop":** The robot's `CURRENT-STATE` telemetry only reports `NONE`, `MOPPING`, `VACUUMING`, and `VACUUMING_AND_MOPPING`, using `VACUUMING_AND_MOPPING` for both simultaneous and sequential vacuum-then-mop cleans (and `/status/jdm` does not appear to distinguish them either). Because the plugin only uses mopping Clean Modes to report current activity and does not modify per-zone cleaning configurations, it would never report "Vacuum then mop". Additionally, Apple Home treats the Matter `VacuumThenMop` Mode Tag as a modifier in the bottom-left power-level menu rather than placing it under the Play button alongside `Mop` and `Vacuum+Mop`.
+- **Water levels and repetitions (1x/2x):** Matter does not define standard tags for hydration levels or cleaning pass counts. Exposing them as separate RVC Clean Mode entries would require proprietary tags unsupported by Apple Home and would cause a combinatorial explosion of modes.
 
 ## Matterbridge
 
