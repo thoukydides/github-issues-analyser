@@ -322,6 +322,34 @@ If an appliance program stops responding, fails to start, or reflects outdated c
     - **Delete all other files** in that directory. These contain cached capabilities and will be regenerated automatically.
     - **Start Homebridge** to fetch fresh data from the Home Connect API.
 
+#### 🚧 Why are program options missing or outdated, and how do I refresh the cached appliance capabilities? 🚧
+
+<!-- INCLUDES: issue-413-d738 -->
+If expected program options (such as fill quantity or other parameters) are missing or incomplete, the Home Connect API likely returned partial data when the appliance was queried, and the plugin cached that response.
+
+The plugin caches appliance capabilities and program options rather than re-scanning every program on every Homebridge restart for the following reasons:
+
+- **Appliance preconditions**: Many appliances only report accurate program options when powered on, idle, with the specific program selected, and with all required resources ready.
+- **Startup impact**: On initial launch, the plugin powers on each appliance, cycles through its programs to read their options, and restores the original state. Repeating this process on every restart is undesirable.
+- **Cache refresh behaviour**: Cache entries expire after **24 hours**. Once expired, the plugin refreshes a stale entry when that program is selected while the appliance is idle, falling back to the cached data if the API fails to return usable results.
+
+To force the plugin to re-read appliance capabilities and program options immediately:
+
+1. Stop Homebridge.
+2. Delete the cache files inside `~/.homebridge/homebridge-homeconnect/persist`, **except** for the `94a08da1fecbb6e8b46990538c7b50b2` file, which stores your OAuth tokens.
+3. Restart Homebridge so the plugin re-initialises the appliance and queries its capabilities from the API.
+
+#### 🚧 Why does starting a program fail with `[409 Conflict]` in the plugin when it works in the Home Connect app? 🚧
+
+<!-- INCLUDES: issue-413-210a -->
+A Home Connect `409 Conflict` error indicates that a command cannot currently be executed by the appliance. If the response includes `BSH.Common.Error.400.BadRequest`, the appliance or API rejected the request due to an invalid state or parameter validation failure (such as an unsupported or out-of-range program option).
+
+Common causes include:
+
+- **Appliance state**: The appliance is switched off, still starting up, running another program or cleaning cycle, or blocked by a hardware condition (for example, a coffee maker that is out of beans or has a full drip tray).
+- **Invalid program options**: Configured option values do not match what the appliance currently accepts.
+- **Public API discrepancies**: The official Home Connect app does not rely solely on the public Home Connect API used by this plugin; it can communicate directly over local Wi-Fi or through its own backend. As a result, transient bugs or outages in the public Home Connect cloud API can cause commands from the plugin to fail even when the official app works normally.
+
 ### Local/Remote Control
 
 #### Why does my appliance show `No Response` when I try to start a program?
