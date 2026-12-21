@@ -1,0 +1,12 @@
+{
+    "issue_number": 56,
+    "updated_at": "2026-12-21T21:40:32.997Z",
+    "faq": [
+        {
+            "question": "Why do unrecognised `GET /v3/manifest` capabilities block startup instead of logging a warning?",
+            "answer": "The plugin intentionally performs strict runtime validation on responses from the MyDyson API (such as `GET /v3/manifest`) and stops startup if it encounters an unrecognised enum value (for example, `is not a valid enum value` for `DysonManifestCapability`) following a Dyson firmware update or when connecting a newly released appliance.\n\nAlthough extra object properties are logged as warnings, the maintainer has chosen to keep unrecognised enum and field values as fatal validation errors for two reasons:\n\n- **Type safety and static analysis**: Runtime validation uses `ts-interface-checker` to enforce uniform strictness on expected fields. Requiring enum values to match the defined types allows TypeScript and ESLint to verify that every value passing runtime checks is explicitly handled by the plugin.\n- **Surfacing protocol changes**: Because the maintainer only has direct access to a small set of Dyson appliances, strict validation errors ensure that new capabilities introduced by product launches or firmware updates are noticed and reported. If mismatches only emitted warnings, undocumented API changes would be reported much less frequently.\n\nIf you encounter a `GET /v3/manifest` validation error for an unrecognised capability:\n\n1. Check whether a newer version of the plugin has already been released to support the capability, and update if available.\n2. If you are already running the latest version, open an issue on the project's GitHub repository with the validation error from the log and your appliance model and firmware version so the new capability can be added.",
+            "semantic_abstract": "Strict runtime schema validation of MyDyson API `GET /v3/manifest` responses via `ts-interface-checker` causes unrecognised firmware capability enum values (`DysonManifestCapability`) introduced by appliance firmware updates or new models to abort plugin startup rather than emit warnings. This architectural choice preserves static type verification across TypeScript and ESLint while ensuring undocumented Dyson API protocol changes are surfaced through user issue reports.",
+            "hash": "ed098ed5d5b147622fcb3d7f2d4be33c524a078046953f4e2d31789a919fdf0b"
+        }
+    ]
+}
