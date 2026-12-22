@@ -1,0 +1,12 @@
+{
+    "issue_number": 416,
+    "updated_at": "2026-12-22T12:41:31.057Z",
+    "faq": [
+        {
+            "question": "Why does the `Door` service appear stuck open on my Home Connect refrigerator or cooling appliance?",
+            "answer": "Some Home Connect cooling appliances (such as the Bosch `KUR21VFE0G/05`) report `BSH.Common.Status.DoorState` permanently stuck open (showing `Current Position` at `100` without logging open or close events), while dedicated per-door statuses such as `Refrigeration.Common.Status.Door.Refrigerator` update accurately. The Home Connect API documentation notes that for cooling appliances it is recommended to use the dedicated `Refrigeration.Common.Status.Door.*` status keys instead of `BSH.Common.Status.DoorState`.\n\nBy default, the plugin enables the individual door services (such as `Refrigerator Door`) when supported by the appliance, and only enables the combined `Door` service by default if no individual door statuses are available. However, if your configuration already explicitly specifies feature states (for example, after saving settings in the Homebridge Config UI), updating the plugin will not override your existing selection.\n\nTo resolve this:\n1. Disable the generic `Door` feature in your plugin configuration.\n2. Enable the dedicated per-door service(s) supported by your appliance (such as `Refrigerator Door`).\n\nThe combined `Door` service remains available because older appliances or firmware may not expose the dedicated per-door keys, and existing HomeKit automations, scenes, or rooms may depend on it. Enabling both the combined `Door` service and individual per-door services simultaneously is not the intended setup; if you choose to keep both enabled, you can rename them in Apple Home to distinguish them.",
+            "semantic_abstract": "Cooling appliance firmware and the Home Connect API can report the generic `BSH.Common.Status.DoorState` key as permanently open while dedicated `Refrigeration.Common.Status.Door.*` status keys accurately reflect individual door states. The plugin prioritises per-door HomeKit `Door` service mappings by default when dedicated keys are supported, falling back to `BSH.Common.Status.DoorState` for older firmware and preserving explicit configuration choices for HomeKit automation compatibility.",
+            "hash": "60a20f835b35f44b5ab0a4a3a6910864db299dbd5d0c0de32c413bcdbbb169a2"
+        }
+    ]
+}
