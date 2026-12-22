@@ -1,5 +1,12 @@
 {
     "issue_number": 414,
-    "updated_at": "2026-12-19T10:46:07.968Z",
-    "faq": []
+    "updated_at": "2026-12-22T19:40:23.780Z",
+    "faq": [
+        {
+            "question": "Why can't appliance doors be exposed as `ContactSensor` services or configured with alternative HomeKit service mappings?",
+            "answer": "The plugin is intentionally designed to map each Home Connect capability to a single, fixed HomeKit service across appliances, with configuration limited to enabling or disabling the feature rather than choosing between alternative service types.\n\nThe maintainer declines requests for configurable alternative service mappings (such as `ContactSensor` instead of `Door` for read-only appliance doors, `Valve` for dishwasher progress or remaining time, or `TemperatureSensor` for fridge-freezers and ovens) for several reasons:\n\n- **Maintenance and coupling**: Supporting multiple service representations for the same capability adds testing overhead, ongoing maintenance, and coupling as plugin features evolve.\n- **Configuration complexity**: The plugin already has a complex configuration schema, and adding service-type options creates an unbounded precedent that makes setup harder for new users.\n- **Consistency**: Hood appliances are the only exception where `Fan` is used instead of program switches, because the Home Connect API diverges substantially for hoods, and even that remains a single fixed mapping for that appliance type.\n\nFor read-only appliance doors (such as on a refrigerator or freezer), Apple's Home app enables Activity Notifications by default for `Door` services. Because this is Apple Home app behaviour rather than a plugin limitation, the available workarounds are:\n\n- Disable notifications on each Apple Home device under **Home Settings** → **Doors** → **[Appliance Door]** → **Activity Notifications**.\n- Disable the `Door` service in the plugin configuration if you do not require door state in HomeKit.\n- Implement the desired service mapping locally in a fork of the plugin.",
+            "semantic_abstract": "The plugin maps each Home Connect appliance capability to a single fixed HomeKit service rather than supporting configurable alternative mappings such as `ContactSensor` for read-only `Door` services, `Valve` for dishwasher progress, or `TemperatureSensor` for ovens and fridge-freezers. This architectural constraint avoids configuration schema bloat, testing overhead, and maintenance coupling across HomeKit service types, meaning Apple Home Activity Notifications triggered by `Door` services must be managed in the Home app or by disabling the service.",
+            "hash": "a271f3d8974887c4130cbe39a28ba23b8191e5307c23a540a0b8d4b047a0b66d"
+        }
+    ]
 }
