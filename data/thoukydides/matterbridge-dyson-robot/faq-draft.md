@@ -75,6 +75,21 @@ The Dyson Solarcycle Morph desk light (model `CD06`) and similar lighting produc
 
 While the MyDyson API includes MQTT configuration for these models, testing has confirmed that no control traffic or state updates are actually transmitted via Dyson's cloud gateway for BLE-only devices. Without a local network interface or a functional cloud MQTT proxy, there is no technical pathway for the plugin to control the device. The plugin identifies these devices and gracefully ignores them to ensure they do not interfere with the operation of supported Wi-Fi-enabled appliances.
 
+#### 🚧 Why do unrecognised `GET /v3/manifest` capabilities block startup instead of logging a warning? 🚧
+
+<!-- INCLUDES: issue-56-ed09 -->
+The plugin intentionally performs strict runtime validation on responses from the MyDyson API (such as `GET /v3/manifest`) and stops startup if it encounters an unrecognised enum value (for example, `is not a valid enum value` for `DysonManifestCapability`) following a Dyson firmware update or when connecting a newly released appliance.
+
+Although extra object properties are logged as warnings, the maintainer has chosen to keep unrecognised enum and field values as fatal validation errors for two reasons:
+
+- **Type safety and static analysis**: Runtime validation uses `ts-interface-checker` to enforce uniform strictness on expected fields. Requiring enum values to match the defined types allows TypeScript and ESLint to verify that every value passing runtime checks is explicitly handled by the plugin.
+- **Surfacing protocol changes**: Because the maintainer only has direct access to a small set of Dyson appliances, strict validation errors ensure that new capabilities introduced by product launches or firmware updates are noticed and reported. If mismatches only emitted warnings, undocumented API changes would be reported much less frequently.
+
+If you encounter a `GET /v3/manifest` validation error for an unrecognised capability:
+
+1. Check whether a newer version of the plugin has already been released to support the capability, and update if available.
+2. If you are already running the latest version, open an issue on the project's GitHub repository with the validation error from the log and your appliance model and firmware version so the new capability can be added.
+
 ### Dyson Spot+Scrub Ai and R1/R2/R3 Nurovi Support
 
 #### Why does the Dyson Spot+Scrub Ai or R1/R2/R3 Nurovi status take time to update?
