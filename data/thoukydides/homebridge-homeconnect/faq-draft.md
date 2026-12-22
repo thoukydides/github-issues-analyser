@@ -800,6 +800,19 @@ Each appliance has a dedicated JSON file named after its identifier containing i
 
 **Important:** Never share the file named `94a08da1fecbb6e8b46990538c7b50b2`. Unlike the appliance capability JSON files, this file contains private OAuth tokens and account authorisation secrets required to access your Home Connect account.
 
+#### 🚧 Why does the `Door` service appear stuck open on my Home Connect refrigerator or cooling appliance? 🚧
+
+<!-- INCLUDES: issue-416-60a2 -->
+Some Home Connect cooling appliances (such as the Bosch `KUR21VFE0G/05`) report `BSH.Common.Status.DoorState` permanently stuck open (showing `Current Position` at `100` without logging open or close events), while dedicated per-door statuses such as `Refrigeration.Common.Status.Door.Refrigerator` update accurately. The Home Connect API documentation notes that for cooling appliances it is recommended to use the dedicated `Refrigeration.Common.Status.Door.*` status keys instead of `BSH.Common.Status.DoorState`.
+
+By default, the plugin enables the individual door services (such as `Refrigerator Door`) when supported by the appliance, and only enables the combined `Door` service by default if no individual door statuses are available. However, if your configuration already explicitly specifies feature states (for example, after saving settings in the Homebridge Config UI), updating the plugin will not override your existing selection.
+
+To resolve this:
+1. Disable the generic `Door` feature in your plugin configuration.
+2. Enable the dedicated per-door service(s) supported by your appliance (such as `Refrigerator Door`).
+
+The combined `Door` service remains available because older appliances or firmware may not expose the dedicated per-door keys, and existing HomeKit automations, scenes, or rooms may depend on it. Enabling both the combined `Door` service and individual per-door services simultaneously is not the intended setup; if you choose to keep both enabled, you can rename them in Apple Home to distinguish them.
+
 ## Apple HomeKit
 
 ### HomeKit Accessories, Services, and Characteristics
@@ -964,6 +977,23 @@ HomeKit enforces specific validation rules for the `Name` characteristic of acce
 - **Character Requirements**: Names must start and end with an alphanumeric character and cannot contain leading or trailing whitespace.
 
 The plugin avoids automatically trimming or modifying these names because HomeKit's exact requirements are undocumented and can vary between iOS releases. To resolve these warnings, you should shorten the appliance name in the official Home Connect app (ensuring there are no accidental spaces or unsupported symbols) or manually rename the affected service within the Apple Home app to a shorter, valid name.
+
+#### 🚧 Why can't appliance doors be exposed as `ContactSensor` services or configured with alternative HomeKit service mappings? 🚧
+
+<!-- INCLUDES: issue-414-a271 -->
+The plugin is intentionally designed to map each Home Connect capability to a single, fixed HomeKit service across appliances, with configuration limited to enabling or disabling the feature rather than choosing between alternative service types.
+
+The maintainer declines requests for configurable alternative service mappings (such as `ContactSensor` instead of `Door` for read-only appliance doors, `Valve` for dishwasher progress or remaining time, or `TemperatureSensor` for fridge-freezers and ovens) for several reasons:
+
+- **Maintenance and coupling**: Supporting multiple service representations for the same capability adds testing overhead, ongoing maintenance, and coupling as plugin features evolve.
+- **Configuration complexity**: The plugin already has a complex configuration schema, and adding service-type options creates an unbounded precedent that makes setup harder for new users.
+- **Consistency**: Hood appliances are the only exception where `Fan` is used instead of program switches, because the Home Connect API diverges substantially for hoods, and even that remains a single fixed mapping for that appliance type.
+
+For read-only appliance doors (such as on a refrigerator or freezer), Apple's Home app enables Activity Notifications by default for `Door` services. Because this is Apple Home app behaviour rather than a plugin limitation, the available workarounds are:
+
+- Disable notifications on each Apple Home device under **Home Settings** → **Doors** → **[Appliance Door]** → **Activity Notifications**.
+- Disable the `Door` service in the plugin configuration if you do not require door state in HomeKit.
+- Implement the desired service mapping locally in a fork of the plugin.
 
 ### Notifications & Events
 
