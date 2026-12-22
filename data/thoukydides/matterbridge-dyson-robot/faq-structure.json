@@ -11,11 +11,12 @@
                     "entries": [
                         {
                             "question": "Why does the plugin fail to start with an `Unexpected structure of Dyson cloud API response` error?",
-                            "answer": "The `Unexpected structure of Dyson cloud API response` error occurs because the plugin performs strict schema validation on all data received from the MyDyson cloud API (such as the `/v3/manifest`) and MQTT payloads. This is a deliberate design choice to ensure that any changes to the API or new hardware capabilities are identified and correctly implemented rather than silently ignored.\n\nThis error frequently occurs with newer models, regional variants, or firmware updates are released. Support for these models is often developed without direct access to physical devices.\n\nBecause the plugin validates the structure of the entire device manifest during startup, an unrecognised value for even a single device will prevent the plugin from loading and exposing any appliances to Matter. To resolve this:\n1. Ensure you are running the latest version of the plugin.\n2. Enable detailed diagnostic logging in your configuration, ensuring `wildcardTopic` and `debug` are set to `true`, and adding `Log API Bodies`, `Log MQTT Payloads as JSON`, and `Log Debug as Info` to the `debugFeatures` array.\n3. Record an entire operational cycle: for a robot vacuum confirm the plugin establishes an MQTT connection, start a full clean, allow the robot to return to its dock autonomously, and allow all dock maintenance routines (such as self-cleaning or drying) to finish completely.\n4. Provide the logs in a GitHub issue so the missing capabilities and MQTT structures can be correctly mapped.",
+                            "answer": "The `Unexpected structure of Dyson cloud API response` error occurs because the plugin performs strict runtime schema validation (via `ts-interface-checker`) on MyDyson cloud API responses (such as `GET /v3/manifest`) and MQTT payloads. Whilst extra object properties only log warnings, unrecognised enum or field values (for example, `is not a valid enum value` for `DysonManifestCapability`) intentionally block startup for two reasons:\n\n- **Type safety and static analysis**: Matching runtime validation to defined types allows TypeScript and ESLint to verify that every validated value is explicitly handled rather than silently ignored.\n- **Surfacing protocol changes**: Support is often developed without direct access to physical devices; fatal errors ensure new capabilities from newly released models, regional variants, or firmware updates are reported rather than overlooked.\n\nBecause the entire device manifest is validated at startup, an unrecognised value for even a single appliance prevents the plugin from exposing any devices to Matter. To resolve this:\n\n1. Ensure you are running the latest version of the plugin.\n2. Enable detailed diagnostic logging by setting `wildcardTopic` and `debug` to `true`, and adding `Log API Bodies`, `Log MQTT Payloads as JSON`, and `Log Debug as Info` to `debugFeatures`.\n3. Record a complete operational cycle (for a robot vacuum, confirm MQTT connection, run a full clean, allow autonomous docking, and let all dock maintenance routines finish).\n4. Open a GitHub issue with the logs, validation error, appliance model, and firmware version so the missing capabilities can be mapped.",
                             "included_ids": [
                                 "issue-17-fe91",
                                 "issue-50-11d5",
-                                "issue-52-3d3f"
+                                "issue-52-3d3f",
+                                "issue-56-ed09"
                             ]
                         },
                         {
@@ -47,14 +48,8 @@
                             ]
                         }
                     ],
-                    "candidates": [
-                        {
-                            "issue_number": 56,
-                            "id": "issue-56-ed09",
-                            "question": "Why do unrecognised `GET /v3/manifest` capabilities block startup instead of logging a warning?",
-                            "answer": "The plugin intentionally performs strict runtime validation on responses from the MyDyson API (such as `GET /v3/manifest`) and stops startup if it encounters an unrecognised enum value (for example, `is not a valid enum value` for `DysonManifestCapability`) following a Dyson firmware update or when connecting a newly released appliance.\n\nAlthough extra object properties are logged as warnings, the maintainer has chosen to keep unrecognised enum and field values as fatal validation errors for two reasons:\n\n- **Type safety and static analysis**: Runtime validation uses `ts-interface-checker` to enforce uniform strictness on expected fields. Requiring enum values to match the defined types allows TypeScript and ESLint to verify that every value passing runtime checks is explicitly handled by the plugin.\n- **Surfacing protocol changes**: Because the maintainer only has direct access to a small set of Dyson appliances, strict validation errors ensure that new capabilities introduced by product launches or firmware updates are noticed and reported. If mismatches only emitted warnings, undocumented API changes would be reported much less frequently.\n\nIf you encounter a `GET /v3/manifest` validation error for an unrecognised capability:\n\n1. Check whether a newer version of the plugin has already been released to support the capability, and update if available.\n2. If you are already running the latest version, open an issue on the project's GitHub repository with the validation error from the log and your appliance model and firmware version so the new capability can be added."
-                        }
-                    ]
+                    "candidates": [],
+                    "partition": "Unsupported Dyson Devices and Features"
                 }
             ],
             "subcategories": [

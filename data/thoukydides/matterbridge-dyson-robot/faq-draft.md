@@ -27,18 +27,22 @@
 
 ## Unsupported Dyson Devices and Features
 
+<!-- PARTITION: Unsupported Dyson Devices and Features -->
+
 #### Why does the plugin fail to start with an `Unexpected structure of Dyson cloud API response` error?
 
-<!-- INCLUDES: issue-17-fe91 issue-50-11d5 issue-52-3d3f -->
-The `Unexpected structure of Dyson cloud API response` error occurs because the plugin performs strict schema validation on all data received from the MyDyson cloud API (such as the `/v3/manifest`) and MQTT payloads. This is a deliberate design choice to ensure that any changes to the API or new hardware capabilities are identified and correctly implemented rather than silently ignored.
+<!-- INCLUDES: issue-17-fe91 issue-50-11d5 issue-52-3d3f issue-56-ed09 -->
+The `Unexpected structure of Dyson cloud API response` error occurs because the plugin performs strict runtime schema validation (via `ts-interface-checker`) on MyDyson cloud API responses (such as `GET /v3/manifest`) and MQTT payloads. Whilst extra object properties only log warnings, unrecognised enum or field values (for example, `is not a valid enum value` for `DysonManifestCapability`) intentionally block startup for two reasons:
 
-This error frequently occurs with newer models, regional variants, or firmware updates are released. Support for these models is often developed without direct access to physical devices.
+- **Type safety and static analysis**: Matching runtime validation to defined types allows TypeScript and ESLint to verify that every validated value is explicitly handled rather than silently ignored.
+- **Surfacing protocol changes**: Support is often developed without direct access to physical devices; fatal errors ensure new capabilities from newly released models, regional variants, or firmware updates are reported rather than overlooked.
 
-Because the plugin validates the structure of the entire device manifest during startup, an unrecognised value for even a single device will prevent the plugin from loading and exposing any appliances to Matter. To resolve this:
+Because the entire device manifest is validated at startup, an unrecognised value for even a single appliance prevents the plugin from exposing any devices to Matter. To resolve this:
+
 1. Ensure you are running the latest version of the plugin.
-2. Enable detailed diagnostic logging in your configuration, ensuring `wildcardTopic` and `debug` are set to `true`, and adding `Log API Bodies`, `Log MQTT Payloads as JSON`, and `Log Debug as Info` to the `debugFeatures` array.
-3. Record an entire operational cycle: for a robot vacuum confirm the plugin establishes an MQTT connection, start a full clean, allow the robot to return to its dock autonomously, and allow all dock maintenance routines (such as self-cleaning or drying) to finish completely.
-4. Provide the logs in a GitHub issue so the missing capabilities and MQTT structures can be correctly mapped.
+2. Enable detailed diagnostic logging by setting `wildcardTopic` and `debug` to `true`, and adding `Log API Bodies`, `Log MQTT Payloads as JSON`, and `Log Debug as Info` to `debugFeatures`.
+3. Record a complete operational cycle (for a robot vacuum, confirm MQTT connection, run a full clean, allow autonomous docking, and let all dock maintenance routines finish).
+4. Open a GitHub issue with the logs, validation error, appliance model, and firmware version so the missing capabilities can be mapped.
 
 #### What information should I collect to enable support for a new Dyson model or missing features?
 
@@ -74,21 +78,6 @@ This is primarily due to limitations in the Matter specification, which does not
 The Dyson Solarcycle Morph desk light (model `CD06`) and similar lighting products are Bluetooth-only devices, indicated by the `connectionCategory: 'lecOnly'` field in the MyDyson API manifest. For an appliance to be bridged to Matter via this plugin, it must be reachable via Wi-Fi (`wifiOnly` or `lecAndWifi`).
 
 While the MyDyson API includes MQTT configuration for these models, testing has confirmed that no control traffic or state updates are actually transmitted via Dyson's cloud gateway for BLE-only devices. Without a local network interface or a functional cloud MQTT proxy, there is no technical pathway for the plugin to control the device. The plugin identifies these devices and gracefully ignores them to ensure they do not interfere with the operation of supported Wi-Fi-enabled appliances.
-
-#### 🚧 Why do unrecognised `GET /v3/manifest` capabilities block startup instead of logging a warning? 🚧
-
-<!-- INCLUDES: issue-56-ed09 -->
-The plugin intentionally performs strict runtime validation on responses from the MyDyson API (such as `GET /v3/manifest`) and stops startup if it encounters an unrecognised enum value (for example, `is not a valid enum value` for `DysonManifestCapability`) following a Dyson firmware update or when connecting a newly released appliance.
-
-Although extra object properties are logged as warnings, the maintainer has chosen to keep unrecognised enum and field values as fatal validation errors for two reasons:
-
-- **Type safety and static analysis**: Runtime validation uses `ts-interface-checker` to enforce uniform strictness on expected fields. Requiring enum values to match the defined types allows TypeScript and ESLint to verify that every value passing runtime checks is explicitly handled by the plugin.
-- **Surfacing protocol changes**: Because the maintainer only has direct access to a small set of Dyson appliances, strict validation errors ensure that new capabilities introduced by product launches or firmware updates are noticed and reported. If mismatches only emitted warnings, undocumented API changes would be reported much less frequently.
-
-If you encounter a `GET /v3/manifest` validation error for an unrecognised capability:
-
-1. Check whether a newer version of the plugin has already been released to support the capability, and update if available.
-2. If you are already running the latest version, open an issue on the project's GitHub repository with the validation error from the log and your appliance model and firmware version so the new capability can be added.
 
 ### Dyson Spot+Scrub Ai and R1/R2/R3 Nurovi Support
 
