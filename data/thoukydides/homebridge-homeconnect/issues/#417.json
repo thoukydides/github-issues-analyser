@@ -1,0 +1,12 @@
+{
+    "issue_number": 417,
+    "updated_at": "2026-12-23T12:17:38.446Z",
+    "faq": [
+        {
+            "question": "Why can't I select which HomeKit service is the primary service for an appliance?",
+            "answer": "The plugin only marks the Power `Switch` service as the primary service for each appliance and does not provide a per-appliance setting to choose an alternative.\n\nIf you disable the Power `Switch` service, no service is marked as primary and Apple Home decides independently how to represent the grouped accessory tile (for example, displaying a mode switch or light brightness as the main status).\n\nA configurable primary service selector is not provided for the following reasons:\n\n- **Disabling Power is discouraged**: Disabling the Power `Switch` service causes several side effects, and changing which service is marked primary does not address those underlying issues.\n- **Configuration and logic complexity**: Supporting user-selectable primary services across all appliance types requires non-trivial logic and would make the configuration interface overly complex.\n- **HomeKit specification constraints**: Under the HomeKit Accessory Specification, designating a primary service is a recommendation rather than a hard requirement. When present, an accessory may expose only one primary service, and it must match the accessory's primary function and category.",
+            "semantic_abstract": "The plugin designates the Power `Switch` service as the sole HomeKit primary service for each appliance, so disabling it leaves the accessory without a primary service and causes Apple Home to infer grouped tile presentation from remaining services. A per-appliance primary service selector is omitted due to non-trivial selection logic, configuration interface complexity, and the functional side effects associated with disabling the Power `Switch`. Under the HomeKit Accessory Specification, an accessory may expose at most one primary service matching its primary function and category, though declaring one is recommended rather than mandatory.",
+            "hash": "dcb2f63db5463686f33ab7a3f2e06ff4f1746fefffce14f5f0a971c1105a9a0b"
+        }
+    ]
+}
