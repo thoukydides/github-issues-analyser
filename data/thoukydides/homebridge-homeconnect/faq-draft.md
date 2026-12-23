@@ -995,6 +995,26 @@ For read-only appliance doors (such as on a refrigerator or freezer), Apple's Ho
 - Disable the `Door` service in the plugin configuration if you do not require door state in HomeKit.
 - Implement the desired service mapping locally in a fork of the plugin.
 
+#### 🚧 What does the internal lighting theater mode (`EnableTheaterMode`) switch do on a Home Connect refrigerator? 🚧
+
+<!-- INCLUDES: issue-415-0413 -->
+Some Home Connect refrigerators (such as the Bosch `KUR21VFE0G/05`) support an undocumented `Refrigeration.Common.Setting.Light.Internal.EnableTheaterMode` API setting, which the plugin exposes as a HomeKit `Switch` for internal lighting.
+
+Although the Home Connect API documentation does not list this setting and appliance manuals do not clearly describe it, enabling "theater mode" causes the internal light to fade up gradually when the refrigerator door is opened. When disabled, the internal light turns on immediately instead.
+
+#### 🚧 Why can't I select which HomeKit service is the primary service for an appliance? 🚧
+
+<!-- INCLUDES: issue-417-dcb2 -->
+The plugin only marks the Power `Switch` service as the primary service for each appliance and does not provide a per-appliance setting to choose an alternative.
+
+If you disable the Power `Switch` service, no service is marked as primary and Apple Home decides independently how to represent the grouped accessory tile (for example, displaying a mode switch or light brightness as the main status).
+
+A configurable primary service selector is not provided for the following reasons:
+
+- **Disabling Power is discouraged**: Disabling the Power `Switch` service causes several side effects, and changing which service is marked primary does not address those underlying issues.
+- **Configuration and logic complexity**: Supporting user-selectable primary services across all appliance types requires non-trivial logic and would make the configuration interface overly complex.
+- **HomeKit specification constraints**: Under the HomeKit Accessory Specification, designating a primary service is a recommendation rather than a hard requirement. When present, an accessory may expose only one primary service, and it must match the accessory's primary function and category.
+
 ### Notifications & Events
 
 #### Why does my appliance appear as `Stateless Programmable Switch` buttons with numeric labels?
