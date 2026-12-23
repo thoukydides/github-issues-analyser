@@ -1,5 +1,12 @@
 {
     "issue_number": 415,
-    "updated_at": "2026-12-21T12:57:37.855Z",
-    "faq": []
+    "updated_at": "2026-12-23T19:19:21.824Z",
+    "faq": [
+        {
+            "question": "What does the internal lighting theater mode (`EnableTheaterMode`) switch do on a Home Connect refrigerator?",
+            "answer": "Some Home Connect refrigerators (such as the Bosch `KUR21VFE0G/05`) support an undocumented `Refrigeration.Common.Setting.Light.Internal.EnableTheaterMode` API setting, which the plugin exposes as a HomeKit `Switch` for internal lighting.\n\nAlthough the Home Connect API documentation does not list this setting and appliance manuals do not clearly describe it, enabling \"theater mode\" causes the internal light to fade up gradually when the refrigerator door is opened. When disabled, the internal light turns on immediately instead.",
+            "semantic_abstract": "Home Connect refrigerator firmware exposes the undocumented `Refrigeration.Common.Setting.Light.Internal.EnableTheaterMode` API setting, which the plugin maps to a HomeKit `Switch` service for internal lighting control. Due to omissions in the Home Connect API documentation and appliance user manuals, the functional behaviour of gradually fading internal LED lighting when opening the door rather than switching on immediately is undocumented.",
+            "hash": "04130a3d1d23a492eb93596497ef5184ff89536410008c5ab1c805075880d657"
+        }
+    ]
 }
