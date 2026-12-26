@@ -242,4 +242,28 @@ When collecting logs for an issue report:
 1. Record a complete cycle from start to finish. This should include initiating the clean, the full run, and any subsequent docking or maintenance operations (such as dust bin emptying, mop washing, and mop drying).
 2. The plugin automatically masks sensitive values like appliance serial numbers and cloud authentication tokens. However, Matterbridge core logs (including Matter pairing passcodes) are outside the plugin control and must be redacted manually before sharing logs publicly.
 
+#### 🚧 How can complete debug logs be captured for `Unexpected structure of Dyson MQTT message` or device issues? 🚧
+
+<!-- INCLUDES: issue-55-25cd -->
+The `[MQTT Event] Error: Unexpected structure of Dyson MQTT message` log entry indicates that an incoming Dyson MQTT payload (such as `CURRENT-STATE` or `ENV-DATA`) contains unrecognised values or omits expected fields—for example, on a newly supported appliance model or after a firmware update.
+
+To capture the diagnostic details required to investigate device or MQTT validation issues, add the following options to the plugin configuration:
+
+```json
+{
+  "debug": true,
+  "wildcardTopic": true,
+  "debugFeatures": [
+    "Log API Bodies",
+    "Log MQTT Payloads as JSON",
+    "Log Debug as Info"
+  ]
+}
+```
+
+When reporting the issue, include a complete debug log that shows:
+
+- The full validation error tree identifying the unexpected or missing fields.
+- The full decoded MQTT message payload that triggered the error or warning.
+
 <!-- EXCLUDED: issue-1-59e4 issue-13-4541 issue-16-b5e2 issue-17-01c1 issue-26-2ae8 issue-31-833f issue-33-3d80 issue-46-423c issue-50-3ad7 issue-50-5d0d issue-51-bdc6 -->
