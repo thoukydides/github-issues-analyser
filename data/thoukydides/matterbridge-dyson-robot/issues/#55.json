@@ -1,5 +1,12 @@
 {
     "issue_number": 55,
-    "updated_at": "2026-12-06T14:24:28.290Z",
-    "faq": []
+    "updated_at": "2026-12-26T16:59:26.441Z",
+    "faq": [
+        {
+            "question": "How can complete debug logs be captured for `Unexpected structure of Dyson MQTT message` or device issues?",
+            "answer": "The `[MQTT Event] Error: Unexpected structure of Dyson MQTT message` log entry indicates that an incoming Dyson MQTT payload (such as `CURRENT-STATE` or `ENV-DATA`) contains unrecognised values or omits expected fields—for example, on a newly supported appliance model or after a firmware update.\n\nTo capture the diagnostic details required to investigate device or MQTT validation issues, add the following options to the plugin configuration:\n\n```json\n{\n  \"debug\": true,\n  \"wildcardTopic\": true,\n  \"debugFeatures\": [\n    \"Log API Bodies\",\n    \"Log MQTT Payloads as JSON\",\n    \"Log Debug as Info\"\n  ]\n}\n```\n\nWhen reporting the issue, include a complete debug log that shows:\n\n- The full validation error tree identifying the unexpected or missing fields.\n- The full decoded MQTT message payload that triggered the error or warning.",
+            "semantic_abstract": "Strict schema validation of Dyson MQTT payloads (`CURRENT-STATE`, `ENV-DATA`) raises `Unexpected structure of Dyson MQTT message` when appliance firmware or new hardware models emit unrecognised enum values or omit model-specific sensor fields. Diagnosing these payload schema mismatches requires configuring `wildcardTopic` and `debugFeatures` (`Log API Bodies`, `Log MQTT Payloads as JSON`, `Log Debug as Info`) to expose the complete validation error tree alongside decoded JSON MQTT payloads.",
+            "hash": "25cd0c5cb61774a5eb87b2d172ae6e10e517aaff701bf3ce8cc5d777cd1da414"
+        }
+    ]
 }
