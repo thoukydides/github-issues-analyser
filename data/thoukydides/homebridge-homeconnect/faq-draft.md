@@ -350,6 +350,19 @@ Common causes include:
 - **Invalid program options**: Configured option values do not match what the appliance currently accepts.
 - **Public API discrepancies**: The official Home Connect app does not rely solely on the public Home Connect API used by this plugin; it can communicate directly over local Wi-Fi or through its own backend. As a result, transient bugs or outages in the public Home Connect cloud API can cause commands from the plugin to fail even when the official app works normally.
 
+#### 🚧 Why does starting a program fail with `409 Conflict` (`BSH.Common.Error.400.BadRequest`) when the Home Connect app works? 🚧
+
+<!-- INCLUDES: issue-413-fea0 -->
+A `409 Conflict` response from the Home Connect API indicates that the command or query cannot currently be executed by the appliance, and the accompanying `BSH.Common.Error.400.BadRequest` detail indicates an error such as a validation failure or an out-of-range value.
+
+This discrepancy can occur even when the Home Connect app works because the app and this plugin use different communication paths:
+
+- **Different backends:** This plugin communicates exclusively through the public Home Connect cloud API, whereas the official Home Connect app can connect directly over local Wi-Fi or use its own private backend. Transient bugs or outages in the public cloud API can therefore affect the plugin without affecting the app.
+- **Appliance state:** Most `409` errors occur when the appliance cannot accept a start command in its current state—for example, if it is switched off, starting up, already running a program or cleaning cycle, or reporting a condition such as empty beans or a full drip tray (on a coffee maker).
+- **Program options:** Configured program options that are unsupported or outside the appliance's valid range can also trigger validation errors.
+
+Verify that the appliance is powered on, idle, and ready to start, and check that any custom program options match valid values. If the appliance state and options are valid, the failure is likely a temporary issue on the Home Connect public API servers.
+
 ### Local/Remote Control
 
 #### Why does my appliance show `No Response` when I try to start a program?
@@ -679,6 +692,22 @@ If programs continue to fail during startup probing, try the following steps:
 2. Delete any custom favourite programs configured on the appliance or via the mobile app.
 3. Manually select (but do not start) each program on the appliance control panel, leaving it idle for a couple of minutes after each selection.
 4. Trigger the plugin to re-cache program details by restarting Homebridge or triggering the appliance's **Identify** routine in your HomeKit app.
+
+#### 🚧 Why are some appliance program options missing, and how does capability caching work? 🚧
+
+<!-- INCLUDES: issue-413-1fa3 -->
+The plugin caches appliance capabilities and program options locally to avoid disrupting the appliance on every Homebridge restart. If a transient Home Connect API glitch returns incomplete or incorrect details during discovery, those incomplete options are cached and continue to be used.
+
+Cache refresh behaviour works as follows:
+
+- **24-hour expiry:** Cached capability entries expire after 24 hours. Restarting Homebridge after that window allows the plugin to fetch fresh capabilities from the API, falling back to stale cache entries if the API does not return usable data.
+- **First-launch vs subsequent restarts:** Many appliances only report accurate program options when powered on, idle, with the specific program selected and required resources ready. On first launch, the plugin powers each appliance on, cycles through programs to read their options, and restores the initial state. To avoid repeating this disruptive sequence on every restart, cached program options are only refreshed once stale when that program happens to be selected while the appliance is idle.
+
+To force an immediate refresh when program options are missing:
+
+1. Open the plugin's persistence directory inside your Homebridge storage directory (typically `~/.homebridge/homebridge-homeconnect/persist`).
+2. Delete the cached files in that directory, **except** `94a08da1fecbb6e8b46990538c7b50b2`, which stores your OAuth tokens.
+3. Restart Homebridge so the plugin re-reads the appliance capabilities and program options.
 
 ### Appliance Status and Connectivity
 
@@ -1014,6 +1043,20 @@ A configurable primary service selector is not provided for the following reason
 - **Disabling Power is discouraged**: Disabling the Power `Switch` service causes several side effects, and changing which service is marked primary does not address those underlying issues.
 - **Configuration and logic complexity**: Supporting user-selectable primary services across all appliance types requires non-trivial logic and would make the configuration interface overly complex.
 - **HomeKit specification constraints**: Under the HomeKit Accessory Specification, designating a primary service is a recommendation rather than a hard requirement. When present, an accessory may expose only one primary service, and it must match the accessory's primary function and category.
+
+#### 🚧 Can I choose which HomeKit service is marked as the primary service for an appliance? 🚧
+
+<!-- INCLUDES: issue-417-8960 -->
+No, the plugin does not provide a configuration option to manually select the primary HomeKit service for an appliance. The maintainer rejected adding a per-appliance setting for two reasons:
+
+- **UI complexity:** Implementing arbitrary primary service selection requires non-trivial logic and would make the configuration UI more complex.
+- **Discouraging disabling `Power`:** Disabling the `Power` `Switch` service causes several side effects, and changing which service is marked as primary does not resolve those underlying issues.
+
+Under the HomeKit Accessory Specification, an accessory should designate at most one primary service matching its primary function. Instead of manual selection, the plugin determines the primary service automatically:
+
+1. Whenever the `Power` `Switch` service is enabled, it is marked as the primary service and the primary flag is cleared on all other services.
+2. If `Power` is disabled and no service is already marked as primary (for example, on a restored accessory), the plugin selects a deterministic fallback using the following priority order, with lexicographic tie-breaking on the service name:
+   `Power` > `Fan` > `Thermostat` or `Fan Boost` > `Active Program` > `Individual Program` > `Door` > `Light` > `Mode` > `Battery` > `Event`
 
 ### Notifications & Events
 
